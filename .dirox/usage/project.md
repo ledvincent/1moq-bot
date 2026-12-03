@@ -14,3 +14,4 @@
 | 2026-12-03 19:48 | vincent.ledreau@dirox.net | setup | set-up-jira | medium | 27k | 0s |
 | 2026-12-03 20:03 | vincent.ledreau@dirox.net | planning | jira reformat-tickets | medium | 384k | 8m 19s |
 | 2026-12-03 23:30 | vincent.ledreau@dirox.net | setup | protect-repo | medium | 4.8k | 0s |
+| 2026-12-03 23:25 | vincent.ledreau@dirox.net | setup | set-up-repo | low | 149k | 10m 39s |

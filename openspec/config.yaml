@@ -41,14 +41,17 @@ context: |
 rules:
   proposal:
     - 'Start the file with two lines before the first heading: "Jira: <KEY-123>" and "Size: normal" or "Size: large" (the size from /dirox-ticket:plan-ticket; an older "Size: big" reads as large). /dirox-ticket:plan-ticket adds two more once the design is written: "Difficulty: routine" or "Difficulty: tricky", then "Tier: light", "Tier: standard" or "Tier: heavy".'
+    - 'A change planned with others (/dirox-ticket:plan-ticket given several keys) gets one more line after the "Tier:" line: "Group: <LEAD> (lead), <KEY>, …", every member in dependency order with the lead first, the same line in every member''s proposal.'
     - State what is out of scope.
     - 'If a scenario is not an acceptance criterion in the Jira ticket, list it under a "Not in Jira yet" heading; /dirox-ticket:plan-ticket writes it to Jira on its yes.'
+    - 'Include an "## Assumptions" section: each default /dirox-ticket:plan-ticket''s gap check went ahead on that the person did not answer, one line each ("None" when every default was answered), so reviewers see them in the PR.'
     - 'Include a "## Criteria coverage" section: a table of each acceptance criterion (WHEN/THEN) with its source (Jira, a spec requirement, a checklist row, a decision), then "Considered, not needed" with a reason for each, then any open question left.'
     - 'End with a "## Jira acceptance criteria" section: first line "Read from <KEY-123> on <YYYY-MM-DD HH:MM>", then the ticket''s acceptance criteria exactly as they are in Jira, one per line ("None in Jira" if there are none). It is the snapshot /dirox-core:jira sync-specs compares Jira with; do not edit it by hand.'
   specs:
     - Every acceptance criterion in the Jira ticket becomes at least one scenario, keeping its meaning; reword only to make it testable.
     - 'When a requirement relies on a domain term, decision, data entity or integration, end its description with "Knowledge: `okf/<folder>/<file>.md`" instead of restating it.'
     - Scenario names are short and unique within the feature, because test names contain them.
+    - 'In a group (a "Group:" line in the proposal), a requirement more than one member touches is changed in one member''s change only, the first in the line''s order that touches it, with every member''s scenarios for it; the other members name those scenarios in their criteria coverage ("<scenario> (in <change>)") instead of changing it.'
   design:
     - 'Mark every decision that would be costly to reverse (framework, data model, security, hosting, integration) with "Decision record needed", and write it under its own heading in the four parts of an okf/ decision record: Context, Decision, Alternatives considered, Consequences. Reviewers approve that text; /dirox-ticket:build-ticket copies it into okf/decisions/ at its hand-over, so it is written once, here.'
     - Cite the okf/decisions/ and okf/architecture/ files the design follows.

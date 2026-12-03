@@ -2,4 +2,5 @@
 # one, given after testing the PR's build, that still covers the code when the PR merges.
 # One GitHub username per line, without the @ (for example jane-qc). Lines starting with # are ignored.
 # The Dirox PR checks (.github/scripts/approval.mjs) read this file from the base branch.
-ledvincent
+# Agent-driven project (set by /dirox-project:set-up-repo): agent as the only line makes the gate the QC agent's (its qc-agent status passes it); agent next to names is ignored.
+agent
