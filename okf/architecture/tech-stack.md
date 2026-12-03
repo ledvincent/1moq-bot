@@ -23,6 +23,7 @@ Exact pins as in `package.json`.
 | UI | React, React DOM, built with Vite and `@vitejs/plugin-react` | 19.3.1, Vite 8.3.5, 6.1.2 |
 | Database | PostgreSQL, on the same server as the service (not managed) | 18 (`postgres:18` locally and in CI; `postgres:18.6` in the production stack) |
 | ORM and migrations | Drizzle ORM, drizzle-kit, `pg` driver; SQL migrations in `drizzle/`, applied at start | 0.45.4, 0.31.11, 8.23.1 |
+| Sign-in | `@simplewebauthn/server`, `@simplewebauthn/browser` (passkeys), `@fastify/cookie` ([decision](/decisions/MOQ-4-passkey-sign-in.md)) | 14.1.0, 14.0.0, 11.1.5 |
 | Job queue | pg-boss, on the same PostgreSQL | 12.38.0 |
 | Tests | Vitest, unit, web and integration projects (integration needs `TEST_DATABASE_URL`) | 5.0.5 |
 | Page tests | happy-dom (dev), the DOM for the `web` Vitest project, no testing library ([decision](/decisions/MOQ-30-page-tests-with-happy-dom.md)) | 21.0.4 |

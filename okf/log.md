@@ -1,6 +1,13 @@
 # Knowledge log
 
 ## 2026-12-03
+* **Added**: [The owner signs in with a passkey, checked by the tool itself](/decisions/MOQ-4-passkey-sign-in.md) - MOQ-4: passkeys, no outside service, the libraries.
+* **Added**: [The passkey's relying party is the public address, so the production domain must be final before enrolling](/decisions/MOQ-4-relying-party-is-public-address.md) - MOQ-4: PUBLIC_URL and why changing the domain voids every passkey.
+* **Added**: [Access tables hold only hashes and public keys, with expiry judged on an injected clock](/decisions/MOQ-4-access-data-model.md) - MOQ-4: the five access tables.
+* **Added**: [Owner access - setup link and reset](/runbooks/owner-access.md) - MOQ-4: create a setup link, reset access, enrol on production only once the domain is final.
+* **Updated**: [Deploy a release and roll it back](/runbooks/deploy-and-rollback.md) - MOQ-4: never roll back past the first sign-in release on a public server.
+* **Updated**: [Tech stack](/architecture/tech-stack.md) - MOQ-4: the passkey and cookie libraries.
+* **Updated**: [Architecture overview](/architecture/overview.md) - MOQ-4: the access module and the sign-in choice.
 * **Updated**: [Jira](/integrations/jira.md) - brought to the kit 3.3.4 template: added Hierarchy, Sprints, Estimates, Bugs and Not development work from what Jira shows (no sprint, no estimates, new Bug linked to the first), by /dirox-project:set-up-jira.
 
 ## 2026-11-20

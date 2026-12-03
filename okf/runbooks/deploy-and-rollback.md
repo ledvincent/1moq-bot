@@ -38,6 +38,8 @@ It deploys the last tag recorded `ok` before the current one, the same way (back
 
 Running `--previous` a second time does not go one release further back: it picks the last `ok` tag that is not the current one, so it switches back to the release you just left. To go further back, name the tag.
 
+Do not roll back past MOQ-4 on a public server. Releases before MOQ-4 have no sign-in: every page and API answers without a session. On a server reachable from the internet (from MOQ-29 on), never deploy a tag older than the first MOQ-4 release, with `--previous` or by name. If such a rollback is needed, take the server off the public address first. The MOQ-4 migration only adds tables, so an older release still starts on the migrated database, and rolling forward again keeps the passkeys and sessions ([data model](/decisions/MOQ-4-access-data-model.md)).
+
 ## Migrations and rollback
 
 - Migrations are forward-only and run at the app's start.
