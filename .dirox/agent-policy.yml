@@ -1,0 +1,9 @@
+yes:
+  - push
+  - pr
+  - jira-status
+  - jira-comment
+  - jira-fields
+  - jira-create
+  - agent-status
+answer: all

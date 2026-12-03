@@ -2,7 +2,7 @@
 ## Ticket
 Jira: <!-- PROJ-123, a link to the ticket: the kit fills it when it opens or updates this PR -->
 Size: <!-- trivial · normal · large -->
-OpenSpec change: <!-- openspec/changes/<change>/ (or archive/<change>-<date>/ once finished); "none" for a trivial change -->
+OpenSpec change: <!-- openspec/changes/<change>/ (or archive/<change>-<date>/ once finished), for a trivial change too; build-simple-ticket: archive/<change>-<date>/ (build-simple-ticket: built from the ticket, no plan) -->
 <!-- Small team, and nobody but you on .github/code-reviewers? Add a line "Self-reviewed: <reason>" here (the reason is required).
      It passes the code review only with review-pr's posted pre-review still covering the code.
      QC still approves; the line is not an approval. -->
@@ -45,7 +45,7 @@ _Pending: `/dirox-ticket:build-ticket` decides it in the knowledge retro when it
 - [ ] The changed logic has unit tests, and every test suite passes
 - [ ] `/dirox-ticket:check-tests` has no blocking findings (not needed for trivial)
 - [ ] OKF retro done, and the Dirox CI checks pass (`specs-and-knowledge`, `pr-checks`)
-- [ ] OpenSpec change archived (not needed for trivial)
+- [ ] OpenSpec change archived (a trivial one by finish-ticket, a simple one in its build commit)
 
 ## Follow-ups
 <!-- Work found but not done, as suggested Jira tickets. -->

@@ -12,3 +12,4 @@
 | 2026-12-03 18:56 | vincent.ledreau@dirox.net | setup | check-setup | low | 46k | 0s |
 | 2026-12-03 19:46 | vincent.ledreau@dirox.net | setup | set-up-repo | low | 59k | 14s |
 | 2026-12-03 19:48 | vincent.ledreau@dirox.net | setup | set-up-jira | medium | 27k | 0s |
+| 2026-12-03 23:25 | vincent.ledreau@dirox.net | setup | set-up-repo | low | 149k | 10m 39s |
