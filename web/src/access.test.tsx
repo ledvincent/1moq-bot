@@ -165,6 +165,7 @@ describe('setup page', () => {
     expect(location.pathname).toBe('/setup');
     expect(byText(root, 'button', 'Create passkey')).toBeDefined();
     expect(root.querySelector('nav')).toBeNull();
+    expect(root.querySelector('[data-sample-marker]')).toBeNull();
     // Nothing starts before the click (Safari needs a user gesture).
     expect(calls).toEqual([]);
   });

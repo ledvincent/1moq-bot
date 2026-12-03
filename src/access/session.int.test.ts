@@ -3,7 +3,9 @@ import {
   createTestbed,
   DAY,
   enrolled,
+  enrolWith,
   get,
+  newSetupToken,
   post,
   sessionCookieOf,
   signInWith,
@@ -166,4 +168,62 @@ describe('Protected session', () => {
       expect(row.id).toMatch(/^[0-9a-f]{64}$/);
     }
   });
+});
+
+describe('Expired rows', () => {
+  async function challenges(): Promise<string[]> {
+    const rows = await testbed.database.pool.query<{ challenge: string }>(
+      'select challenge from webauthn_challenge order by challenge',
+    );
+    return rows.rows.map((row) => row.challenge);
+  }
+
+  async function count(table: string): Promise<number> {
+    const rows = await testbed.database.pool.query<{ n: string }>(
+      `select count(*) as n from ${table}`,
+    );
+    return Number(rows.rows[0]?.n);
+  }
+
+  it.each(['a sign-in', 'a setup'])(
+    'Expired rows are cleaned: after %s, an expired session, challenge and setup link are gone and live rows stay',
+    async (finisher) => {
+      const passkey = new SoftAuthenticator();
+      // Day 0: a session that will expire on day 30 (its used link goes at the day-25 sign-in).
+      const expiring = await enrolled(testbed, passkey);
+
+      // Day 25: a session on another device, live until day 55; then an unused link (expires
+      // day 26) and an abandoned sign-in challenge (expires after 5 minutes).
+      testbed.advance(25 * DAY);
+      const live = sessionCookieOf(await signInWith(testbed, passkey))!;
+      await newSetupToken(testbed);
+      await post(testbed.app, '/api/access/sign-in/options', {});
+
+      // Day 31: a live link and a live challenge, then the sign-in or setup that cleans up.
+      testbed.advance(6 * DAY);
+      const liveToken = await newSetupToken(testbed);
+      const liveChallenge = (await post(testbed.app, '/api/access/sign-in/options', {})).json()
+        .challenge as string;
+      expect(await count('user_session')).toBe(2);
+      expect(await count('setup_link')).toBe(2);
+      expect(await challenges()).toHaveLength(2);
+
+      const finish =
+        finisher === 'a sign-in'
+          ? await signInWith(testbed, passkey)
+          : await enrolWith(testbed, await newSetupToken(testbed), new SoftAuthenticator());
+      expect(finish.statusCode).toBe(200);
+
+      // Left: the live session and the new one; the live link (and the one just used, for a
+      // setup); the live challenge.
+      expect(await count('user_session')).toBe(2);
+      expect(await count('setup_link')).toBe(finisher === 'a sign-in' ? 1 : 2);
+      expect(await challenges()).toEqual([liveChallenge]);
+      expect(await opensSignedIn(live)).toBe(true);
+      expect((await get(testbed.app, '/', expiring)).statusCode).toBe(303);
+      expect(
+        (await post(testbed.app, '/api/access/setup/options', { token: liveToken })).statusCode,
+      ).toBe(200);
+    },
+  );
 });

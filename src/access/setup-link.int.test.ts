@@ -150,6 +150,19 @@ describe('Setup link', () => {
     expect((await signInWith(testbed, browser)).statusCode).toBe(200);
   });
 
+  it('a passkey already registered is refused and does not use up the link', async () => {
+    const mac = new SoftAuthenticator();
+    expect((await enrolWith(testbed, await newSetupToken(testbed), mac)).statusCode).toBe(200);
+
+    // The same passkey offered again, as a browser that ignores excludeCredentials would.
+    const token = await newSetupToken(testbed);
+    const options = await setupOptions(token);
+    expectRefused(await setupVerify(token, mac.register(options.json())));
+    expect((await accessRows(testbed)).passkey_credential).toBe(1);
+
+    expect((await enrolWith(testbed, token, new SoftAuthenticator())).statusCode).toBe(200);
+  });
+
   it('a setup challenge only serves the link it was made for', async () => {
     const options = await setupOptions(await newSetupToken(testbed));
     const other = await newSetupToken(testbed);

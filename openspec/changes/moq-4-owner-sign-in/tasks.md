@@ -6,7 +6,7 @@ Big change: start only after the proposal PR is merged. It builds on MOQ-3's pro
 
 - [x] 1.1 Add `@simplewebauthn/server`, `@simplewebauthn/browser` and `@fastify/cookie` at exact versions (design D2). Done when `pnpm install`, `pnpm typecheck` and `pnpm test` still pass and `package.json` has no range specifiers
 - [x] 1.2 `src/platform/config.ts`: add `publicUrl` from `PUBLIC_URL` and `sessionDays` from `SESSION_DAYS`, with the defaults and checks in design D3 and D6. Each error names the setting, never its value. Done when the unit tests in `src/platform/config.test.ts` cover the defaults, valid values and each invalid case, and `pnpm test:unit` passes
-- [ ] 1.3 Add `SESSION_DAYS` (commented, default 30) to `deploy/app.env.example` and `.env.example`. Done when `tests/deploy-config.test.ts` still passes (placeholders only)
+- [x] 1.3 Add `SESSION_DAYS` (commented, default 30) to `deploy/app.env.example` and `.env.example`. Done when `tests/deploy-config.test.ts` still passes (placeholders only)
 
 ## 2. Data model
 
@@ -77,6 +77,6 @@ Every scenario is proved by an automated test. The `*.int.test.ts` files run wit
 - [x] 7.14 Test `Expired setup link refused` in `src/access/setup-link.int.test.ts`
 - [x] 7.15 Test `Reset ends all access` in `src/access/reset.int.test.ts`
 - [x] 7.16 Test `Back in after a reset` in `src/access/reset.int.test.ts`
-- [x] 7.17 Test `Owner signs out` in `src/access/session.int.test.ts`
+- [x] 7.17 Test `Owner signs out` in `src/access/session.int.test.ts` and `web/src/access.test.tsx`
 - [x] 7.18 Test `Cross-site request refused` in `src/access/origin-check.int.test.ts`
 - [x] 7.19 Test `Session cookie protected` in `src/access/session.int.test.ts`
