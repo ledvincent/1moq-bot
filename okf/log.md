@@ -1,5 +1,8 @@
 # Knowledge log
 
+## 2026-12-03
+* **Updated**: [Jira](/integrations/jira.md) - brought to the kit 3.3.4 template: added Hierarchy, Sprints, Estimates, Bugs and Not development work from what Jira shows (no sprint, no estimates, new Bug linked to the first), by /dirox-project:set-up-jira.
+
 ## 2026-11-20
 * **Updated**: [Jira](/integrations/jira.md) - kit 3.3.4: added the Path label row; the team now uses the kit labels, by /dirox-project:set-up-repo.
 * **Updated**: [QC](/integrations/qc.md) - kit 3.3.4 command names; the convention now points to the decision that the review gates block merges, by /dirox-project:set-up-repo.

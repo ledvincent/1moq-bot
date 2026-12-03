@@ -18,8 +18,9 @@
 //                   workflow runs again when the PR is marked ready, and then they are errors.
 //   PR_HEAD_REF     the PR's branch, for the ticket key (checks 11 to 13); locally, the current branch
 //   PR_NUMBER, PR_HEAD_SHA, GITHUB_TOKEN, GITHUB_REPOSITORY
-//                   to read the PR's reviews, and its comments for a self-review's pre-review, for
-//                   the gates (checks 11 to 13); without them it warns
+//                   to read the PR's reviews, its comments for a self-review's pre-review, and
+//                   its commits' statuses for an agent-held gate, for the gates (checks 11 to 13);
+//                   without them it warns
 //   BASE_REF        the base to compare with (for example origin/main). In CI it can stay
 //                   unset: the checkout is the PR's merge commit, compared with its first parent.
 //                   Check 8 reads the history: check out with fetch-depth 0.
@@ -40,10 +41,12 @@
 //      An open change with tasks not ticked yet is not built: merging it would leave the ticket
 //      with its tests and proposal on the base branch and no code (and a Jira "Done on merge" rule
 //      would close it).
-//   5. A change archived by this PR (plan-project's <key>-kickoff change aside) has no
-//      verification.md, its verification lists blocking findings, or a scenario of its specs is
-//      missing from the verification.
-//   6. A Proof task of a change archived by this PR ("Test `<scenario>` in `<file>`") names a
+//   5. A change archived by this PR (plan-project's <key>-kickoff change aside, and a short change:
+//      a simple or trivial one, dirox-core/short-change.md) has no verification.md, its
+//      verification lists blocking findings, or a scenario of its specs is missing from the
+//      verification.
+//   6. A Proof task of a change archived by this PR (the same two aside: a short change has no
+//      tasks) ("Test `<scenario>` in `<file>`") names a
 //      test file that does not exist, or that does not contain the scenario's name (compared
 //      without case, spaces or punctuation, so test_order_total_rounds_up matches
 //      "Order total rounds up").
@@ -58,6 +61,13 @@
 //      (approval.mjs): QC's approval passes it too when code-reviewers names only the author and
 //      that approver; a "Self-reviewed: <reason>" line passes it when code-reviewers names only the
 //      author and review-pr's pre-review comment still covers the code.
+//      One approval (approval.mjs): when the base's .github/review-gates says "one-approval: yes",
+//      an approval from anyone in either reviewer file, not the author, that still covers the code
+//      passes both checks 11 and 12.
+//      Agent-held gates (approval.mjs): when a base reviewer file holds only "agent", that check is
+//      passed by the agent's commit status ("qc-agent" for 11, "review-agent" for 12) that still
+//      covers the code, read from GitHub (the workflow's token needs statuses: read); never by an
+//      approval. With no token it warns; statuses GitHub does not give are an error like the reviews'.
 //  13. (The design gate on large changes, removed in 3.3.3.)
 // Warnings:
 //   4. The PR touches structural paths (schema, dependencies, deployment, env files) and changes
@@ -161,6 +171,20 @@ function specScenarios(dir) {
   };
   walkSpecs(path.join(dir, "specs"));
   return out;
+}
+
+/**
+ * Whether the change folder `dir` is a short change (dirox-core/short-change.md, "Telling a short
+ * change apart"): no tasks.md, and a `Path: simple` or `Size: trivial` line among its proposal's
+ * header lines (before its first heading). Both are needed, so a stray line never sheds a full
+ * change's checks.
+ */
+function isShortChange(dir) {
+  if (fs.existsSync(path.join(dir, "tasks.md"))) return false;
+  const pfile = path.join(dir, "proposal.md");
+  if (!fs.existsSync(pfile)) return false;
+  const header = fs.readFileSync(pfile, "utf8").replace(/\r\n?/g, "\n").split(/^#/m)[0];
+  return /^(Path:[ \t]*simple|Size:[ \t]*trivial)[ \t]*$/im.test(header);
 }
 
 function isAncestor(a, b) {
@@ -295,7 +319,9 @@ for (const dir of archived) {
   const root = path.join("openspec/changes/archive", dir);
   const id = changeId(dir);
   const scenarios = specScenarios(root);
-  if (!scenarios.length) continue;
+  // A short change (a simple or trivial one) has no tasks or verification by design: QC's test of
+  // the build is its check. Checks 1 and 8 still apply to it.
+  if (!scenarios.length || isShortChange(root)) continue;
 
   // 5. Verified, with no blocking findings, against every scenario.
   const vfile = path.join(root, "verification.md");
@@ -404,10 +430,29 @@ if (approval) {
   // has a "Self-reviewed:" line (an approval.mjs older than 3.0.0 has no selfReview and reads none).
   const comments = online && approval.selfReview?.(prBody) ? await all(`issues/${PR_NUMBER}/comments`) : null;
   code = approval.codeFiles(base, prHead);
-  for (const v of approval.checkGates({ reviews: reviews || [], author: PR_AUTHOR, base, head: prHead, key: prKey, body: prBody, comments })) {
+  // The agents' commit statuses, only on a project where a gate is agent-held: the PR's commits newest
+  // first, stopping for each context at the first commit that has one, as approval.mjs's CLI does.
+  const held = approval.agentOnly ? approval.GATES.filter((g) => approval.agentOnly(approval.readReviewers(g, base))) : [];
+  let statuses = null;
+  if (online && held.length && code.length) {
+    statuses = [];
+    const left = new Set(held.map((g) => approval.AGENT_CONTEXT[g]));
+    for (const sha of approval.statusCommits(base, prHead)) {
+      if (!left.size) break;
+      const list = await all(`commits/${sha}/statuses`);
+      if (!list) { statuses = null; break; }
+      const here = list.filter((s) => left.has(s.context));
+      statuses.push(...here.map((s) => ({ ...s, sha })));
+      for (const s of here) left.delete(s.context);
+    }
+  }
+  for (const v of approval.checkGates({ reviews: reviews || [], author: PR_AUTHOR, base, head: prHead, key: prKey, body: prBody, comments, statuses, number: PR_NUMBER })) {
     if (v.ok) continue;
     if (v.reason === "no-reviewers") report("error", approval.explain(v), TITLES[v.gate]);
+    else if (!online && v.agent) report("warning", `${TITLES[v.gate]}: ${prKey || "this PR"} needs a passing ${v.context} status; it could not be checked here (no GitHub token or PR number).`, TITLES[v.gate]);
     else if (!online) report("warning", `${TITLES[v.gate]}: ${prKey || "this PR"} needs an approval from ${v.reviewers.join(", ")}; it could not be checked here (no GitHub token or PR number).`, TITLES[v.gate]);
+    else if (v.reason === "agent-statuses-unread") report("error", `${TITLES[v.gate]}: the ${v.context} statuses could not be read from GitHub. Re-run the check.`, TITLES[v.gate]);
+    else if (v.agent) report("error", approval.explain(v), TITLES[v.gate]);
     else if (!reviews) report("error", `${TITLES[v.gate]}: the reviews could not be read from GitHub. Re-run the check.`, TITLES[v.gate]);
     else if (v.reason === "self-review-no-comments") report("error", `${TITLES[v.gate]}: the PR's comments could not be read from GitHub, so review-pr's pre-review was not checked. Re-run the check.`, TITLES[v.gate]);
     else report("error", approval.explain(v), TITLES[v.gate]);

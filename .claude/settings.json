@@ -54,7 +54,8 @@
       "mcp__claude_ai_Atlassian_MCP__getJiraIssue",
       "mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql",
       "mcp__claude_ai_Atlassian_MCP__atlassianUserInfo",
-      "mcp__claude_ai_Atlassian_MCP__getAccessibleAtlassianResources"
+      "mcp__claude_ai_Atlassian_MCP__getAccessibleAtlassianResources",
+      "Bash(node ~/.claude/dirox/ask-check.mjs)"
     ],
     "deny": [
       "Read(./.env)",
