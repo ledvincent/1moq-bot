@@ -4,6 +4,12 @@ import { createTestDatabase, type TestDatabase } from '../../../tests/helpers/te
 import { buildApp } from './app.ts';
 
 describe('GET /health', () => {
+  const appOptions = {
+    webDir: inject('webDir'),
+    logger: false,
+    publicUrl: 'http://localhost:3000',
+    sessionDays: 30,
+  };
   let testDb: TestDatabase;
   let database: Database;
 
@@ -18,7 +24,7 @@ describe('GET /health', () => {
   });
 
   it('Health with the database up: answers 200 without signing in', async () => {
-    const app = await buildApp({ pool: database.pool, webDir: inject('webDir'), logger: false });
+    const app = await buildApp({ ...appOptions, pool: database.pool });
     try {
       const response = await app.inject({ method: 'GET', url: '/health' });
       expect(response.statusCode).toBe(200);
@@ -33,7 +39,7 @@ describe('GET /health', () => {
     const down = createDatabase('postgres://user:secret@127.0.0.1:1/none', {
       connectionTimeoutMillis: 1000,
     });
-    const app = await buildApp({ pool: down.pool, webDir: inject('webDir'), logger: false });
+    const app = await buildApp({ ...appOptions, pool: down.pool });
     try {
       const response = await app.inject({ method: 'GET', url: '/health' });
       expect(response.statusCode).toBe(503);

@@ -35,6 +35,8 @@ describe('job queue', () => {
         host: '127.0.0.1',
         webDir: inject('webDir'),
         dryRun: true,
+        publicUrl: 'http://localhost:3000',
+        sessionDays: 30,
       },
       { logger: false, queue: { pollingIntervalSeconds: 0.5 }, registerJobs },
     );

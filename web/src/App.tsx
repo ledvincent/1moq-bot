@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { signOut } from './api.ts';
 import { Link } from './app/link.tsx';
 import { usePathname } from './app/navigation.ts';
 import { matchRoute, pages, type PageKey } from './app/routes.ts';
@@ -13,6 +14,8 @@ import { ReviewPage } from './pages/review-page.tsx';
 import { SettingsPage } from './pages/settings-page.tsx';
 import { TemplatesPage } from './pages/templates-page.tsx';
 import { findLead } from './sample/leads.ts';
+import { SetupPage } from './setup.tsx';
+import { SignInPage } from './sign-in.tsx';
 import { NotConnectedProvider } from './ui/not-connected-action.tsx';
 
 const APP_NAME = '1moq-bot';
@@ -42,8 +45,32 @@ function resolve(pathname: string): { title: string; menu: PageKey | null; conte
   return { title: 'Page not found', menu: null, content: <NotFoundPage /> };
 }
 
+function SignOutButton() {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      className="sign-out"
+      disabled={busy}
+      onClick={() => {
+        setBusy(true);
+        signOut().finally(() => setBusy(false));
+      }}
+    >
+      Sign out
+    </button>
+  );
+}
+
+// The sign-in and setup pages stand alone, outside the menu (MOQ-4 design D10).
 export function App() {
   const pathname = usePathname();
+  if (pathname === '/sign-in') return <SignInPage />;
+  if (pathname === '/setup') return <SetupPage />;
+  return <Shell pathname={pathname} />;
+}
+
+function Shell({ pathname }: { pathname: string }) {
   const { title, menu, content } = resolve(pathname);
 
   useEffect(() => {
@@ -67,8 +94,9 @@ export function App() {
             </Link>
           ))}
         </nav>
-        {/* Kept for MOQ-4's Sign out. */}
-        <div className="top-bar-slot" />
+        <div className="top-bar-slot">
+          <SignOutButton />
+        </div>
       </header>
       <main className="page">
         <NotConnectedProvider key={pathname}>{content}</NotConnectedProvider>

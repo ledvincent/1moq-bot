@@ -8,6 +8,11 @@ export interface Config {
   webDir: string;
   // On unless DRY_RUN is exactly `false`: the send gate then sends to the internal test address.
   dryRun: boolean;
+  // The tool's own address (an origin, no trailing slash): the passkey relying party and the only
+  // origin allowed to send state-changing requests (MOQ-4 design D3).
+  publicUrl: string;
+  // Days a session lasts without use (MOQ-4 design D6).
+  sessionDays: number;
 }
 
 export class SettingError extends Error {
@@ -58,12 +63,51 @@ function dryRun(env: Env, name: string): boolean {
   throw new SettingError(name, `Invalid setting: ${name} must be true or false`);
 }
 
+// https://<host>, or http://localhost[:port] (a secure context for WebAuthn), with no path.
+function publicUrl(env: Env, name: string, fallback: string): string {
+  const raw = env[name]?.trim();
+  if (!raw) return fallback;
+  const invalid = () =>
+    new SettingError(
+      name,
+      `Invalid setting: ${name} must be https://<host> or http://localhost[:port], with no path`,
+    );
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw invalid();
+  }
+  const secure =
+    url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === 'localhost');
+  const bare = url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password;
+  // The parsed URL drops an empty `?` or `#`: the raw text must also be scheme, host and at most `/`.
+  if (!secure || !bare || !/^https?:\/\/[^/?#]+\/?$/.test(raw)) throw invalid();
+  return url.origin;
+}
+
+function sessionDays(env: Env, name: string, fallback: number): number {
+  const raw = env[name]?.trim();
+  if (!raw) return fallback;
+  const value = /^\d+$/.test(raw) ? Number(raw) : NaN;
+  if (!(value >= 1 && value <= 365)) {
+    throw new SettingError(
+      name,
+      `Invalid setting: ${name} must be a whole number of days from 1 to 365`,
+    );
+  }
+  return value;
+}
+
 export function loadConfig(env: Env = process.env): Config {
+  const listenPort = port(env, 'PORT', 3000);
   return {
     databaseUrl: required(env, 'DATABASE_URL'),
-    port: port(env, 'PORT', 3000),
+    port: listenPort,
     host: optional(env, 'HOST', '127.0.0.1'),
     webDir: optional(env, 'WEB_DIR', 'dist/web'),
     dryRun: dryRun(env, 'DRY_RUN'),
+    publicUrl: publicUrl(env, 'PUBLIC_URL', `http://localhost:${listenPort}`),
+    sessionDays: sessionDays(env, 'SESSION_DAYS', 30),
   };
 }

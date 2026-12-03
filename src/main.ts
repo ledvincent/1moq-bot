@@ -31,6 +31,8 @@ export async function start(config: Config, options: StartOptions = {}): Promise
       pool: database.pool,
       webDir: config.webDir,
       logger: options.logger,
+      publicUrl: config.publicUrl,
+      sessionDays: config.sessionDays,
     });
     const url = await app.listen({ port: config.port, host: config.host });
     const runningQueue = queue;

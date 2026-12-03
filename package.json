@@ -14,6 +14,8 @@
     "dev": "vite build && node --env-file-if-exists=.env --watch src/main.ts",
     "dev:web": "vite",
     "start": "node --env-file-if-exists=.env src/main.ts",
+    "access:setup-link": "node --env-file-if-exists=.env src/access/cli.ts setup-link",
+    "access:reset": "node --env-file-if-exists=.env src/access/cli.ts reset",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",
@@ -22,7 +24,10 @@
     "test:container": "vitest run --project container"
   },
   "dependencies": {
+    "@fastify/cookie": "11.1.5",
     "@fastify/static": "10.1.7",
+    "@simplewebauthn/browser": "14.0.0",
+    "@simplewebauthn/server": "14.1.0",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.7",
     "luxon": "3.7.2",

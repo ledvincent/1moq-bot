@@ -81,7 +81,11 @@ describe('container image', () => {
     });
     expect(health.status).toBe(200);
 
-    const page = await request({ port, path: '/' });
+    // Signed out, / goes to the sign-in page (MOQ-4), which serves the UI.
+    const home = await request({ port, path: '/' });
+    expect(home.status).toBe(303);
+    expect(home.headers.location).toBe('/sign-in');
+    const page = await request({ port, path: '/sign-in' });
     expect(page.status).toBe(200);
     expect(page.headers['content-type']).toContain('text/html');
     expect(page.body).toContain('<div id="root"></div>');

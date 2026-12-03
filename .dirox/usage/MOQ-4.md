@@ -1,0 +1,6 @@
+# Claude usage: MOQ-4
+
+| Date | Person | Kind | Command | Effort | Tokens | Agent time |
+|---|---|---|---|---|---|---|
+| 2026-12-03 23:41 | vincent.ledreau@dirox.net | conversation | conversation | - | 89k | 0s |
+| 2026-12-03 23:41 | vincent.ledreau@dirox.net | building | build-ticket | high | 432k | 23m 38s |
