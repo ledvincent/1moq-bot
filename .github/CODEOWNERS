@@ -7,9 +7,9 @@
 
 # Knowledge: domain terms belong to whoever defines what to build, decisions and architecture to whoever
 # designs the system.
-/okf/domain/               @ledvincent
-/okf/decisions/            @ledvincent
-/okf/architecture/         @ledvincent
+/okf/domain/
+/okf/decisions/
+/okf/architecture/
 
 # The workflow itself: whoever sets up the project.
 /.claude/                  @ledvincent

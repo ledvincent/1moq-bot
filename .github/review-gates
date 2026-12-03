@@ -1,0 +1,7 @@
+# Review gates: how the project's pull requests pass QC and the code review.
+# one-approval: yes lets one approval, from anyone in .github/qc-reviewers or .github/code-reviewers
+# other than the PR's author, pass both gates, as long as it still covers the code. Only on a
+# people-driven project: an agent-driven one (both reviewer files are "agent") ignores it.
+# The Dirox PR checks (.github/scripts/approval.mjs) read this file from the base branch, so a PR
+# cannot turn it on for itself. Set by /dirox-project:set-up-repo; anything but yes means no.
+one-approval: no
