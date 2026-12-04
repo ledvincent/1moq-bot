@@ -97,7 +97,7 @@ The system SHALL let the owner sign out. Signing out SHALL end the session of th
 - **THEN** that device's session ends and the sign-in page shows, while sessions on the owner's other devices go on
 
 ### Requirement: Protected session
-The system SHALL refuse every state-changing request that does not come from the tool's own address, signed in or not. The session cookie SHALL be unreadable by page scripts, sent only over HTTPS, and not sent with requests that other sites start in the background. The database SHALL hold only a one-way hash of each session secret and setup link secret, never the secret itself.
+The system SHALL refuse every state-changing request that does not come from the tool's own address, signed in or not, except under `/u/` (the unsubscribe link). The session cookie SHALL be unreadable by page scripts, sent only over HTTPS, and not sent with requests that other sites start in the background. The database SHALL hold only a one-way hash of each session secret and setup link secret, never the secret itself.
 Knowledge: `okf/decisions/MOQ-3-caddy-https-proxy.md`
 
 #### Scenario: Cross-site request refused

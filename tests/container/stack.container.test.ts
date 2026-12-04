@@ -50,6 +50,13 @@ describe('production stack', () => {
     expect(secure.status).toBe(200);
   });
 
+  it('Setup link command runs in the app container: prints a link to https://localhost/setup#<secret>', () => {
+    const result = stack.compose(['exec', '-T', 'app', 'node', 'src/access/cli.ts', 'setup-link']);
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout).toMatch(/^https:\/\/localhost\/setup#[A-Za-z0-9_-]{43}$/m);
+    expect(stack.sql('select count(*) from setup_link').trim()).toBe('1');
+  });
+
   it('Only the proxy publishes ports: caddy publishes 80 and 443, postgres and app none', () => {
     const result = stack.compose(['ps', '--all', '--format', 'json']);
     expect(result.status).toBe(0);

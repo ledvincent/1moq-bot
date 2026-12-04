@@ -2,38 +2,66 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { SESSION_COOKIE, startSession } from '../../access/sessions.ts';
+import { createSetupLink } from '../../access/setup-links.ts';
+import { createTestDatabase, type TestDatabase } from '../../../tests/helpers/test-db.ts';
+import { createDatabase, type Database } from '../db/client.ts';
+import { runMigrations } from '../db/migrate.ts';
+import { appUser } from '../db/schema.ts';
 import { buildApp } from './app.ts';
 
 const INDEX = '<!doctype html><title>test app</title><div id="root"></div>';
+const PUBLIC_URL = 'http://localhost:3000';
 
 let webDir: string;
 let app: FastifyInstance;
+let testDb: TestDatabase;
+let database: Database;
+// Every page is behind sign-in since MOQ-4: these requests come from the signed-in owner.
+let session: string;
 
 beforeAll(async () => {
   webDir = mkdtempSync(path.join(tmpdir(), 'moq-web-'));
   writeFileSync(path.join(webDir, 'index.html'), INDEX);
   mkdirSync(path.join(webDir, 'assets'));
   writeFileSync(path.join(webDir, 'assets', 'app.js'), 'console.log(1)');
-  const pool = { query: async () => ({ rows: [{ '?column?': 1 }] }) } as unknown as pg.Pool;
-  app = await buildApp({ pool, webDir, logger: false });
+  testDb = await createTestDatabase();
+  database = createDatabase(testDb.url);
+  await runMigrations(database.db);
+  await createSetupLink(database.db, { publicUrl: PUBLIC_URL, now: new Date() });
+  const [owner] = await database.db.select().from(appUser);
+  session = (await startSession(database.db, owner!.id, new Date(), 30)).secret;
+  app = await buildApp({
+    pool: database.pool,
+    webDir,
+    logger: false,
+    publicUrl: PUBLIC_URL,
+    sessionDays: 30,
+  });
 });
 
 afterAll(async () => {
   await app.close();
+  await database.pool.end();
+  await testDb.drop();
   rmSync(webDir, { recursive: true, force: true });
 });
 
 async function expectApp(url: string, method: 'GET' | 'HEAD' = 'GET') {
-  const response = await app.inject({ method, url });
+  const response = await app.inject({ method, url, cookies: { [SESSION_COOKIE]: session } });
   expect(response.statusCode, url).toBe(200);
   expect(response.headers['content-type'], url).toContain('text/html');
   if (method === 'GET') expect(response.body, url).toBe(INDEX);
 }
 
 async function expectPlain404(url: string, method: 'GET' | 'POST' | 'PUT' = 'GET') {
-  const response = await app.inject({ method, url });
+  const response = await app.inject({
+    method,
+    url,
+    cookies: { [SESSION_COOKIE]: session },
+    headers: { origin: PUBLIC_URL },
+  });
   expect(response.statusCode, `${method} ${url}`).toBe(404);
   expect(response.headers['content-type'], url).toContain('application/json');
   expect(response.body, url).not.toContain('<div id="root">');

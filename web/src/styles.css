@@ -73,6 +73,27 @@ a {
   text-align: right;
 }
 
+.sign-out {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--grey);
+  cursor: pointer;
+}
+
+.sign-out:hover {
+  color: var(--ink);
+}
+
+.access-page {
+  max-width: 560px;
+}
+
+.access-message {
+  margin-top: 24px;
+}
+
 .page {
   max-width: var(--column);
   margin: 0 auto;

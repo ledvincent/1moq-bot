@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createTestDatabase, type TestDatabase } from '../tests/helpers/test-db.ts';
+import { SoftAuthenticator } from '../tests/helpers/soft-authenticator.ts';
+import { createSetupLink } from './access/setup-links.ts';
+import { createDatabase } from './platform/db/client.ts';
 import { start } from './main.ts';
 
 const mainFile = fileURLToPath(new URL('./main.ts', import.meta.url));
@@ -29,6 +32,8 @@ describe('service start', () => {
         host: '127.0.0.1',
         webDir: inject('webDir'),
         dryRun: true,
+        publicUrl: 'http://localhost:3000',
+        sessionDays: 30,
       },
       {
         logger: false,
@@ -142,6 +147,80 @@ describe('service start with secret settings', () => {
   });
 });
 
+describe('service log', () => {
+  let testDb: TestDatabase;
+
+  beforeAll(async () => {
+    testDb = await createTestDatabase();
+  });
+
+  afterAll(async () => {
+    await testDb.drop();
+  });
+
+  it('Setup link secret never logged: a setup and a sign-in leave no session cookie, setup secret or challenge in the log', async () => {
+    const publicUrl = 'http://localhost:3000';
+    const service = await startService({ ...serviceEnv(testDb.url), PUBLIC_URL: publicUrl });
+    const database = createDatabase(testDb.url);
+    const secrets: string[] = [];
+    try {
+      const link = await createSetupLink(database.db, { publicUrl, now: new Date() });
+      const token = new URL(link.url).hash.slice(1);
+      secrets.push(token);
+      const call = async (path: string, body: unknown, cookie?: string) => {
+        const response = await fetch(`${service.url}${path}`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            origin: publicUrl,
+            ...(cookie ? { cookie } : {}),
+          },
+          body: JSON.stringify(body),
+        });
+        const setCookie = response.headers.getSetCookie().join('; ');
+        const session = /__Host-moq_session=([^;]+)/.exec(setCookie)?.[1];
+        if (session) secrets.push(session);
+        const json = (await response.json().catch(() => null)) as {
+          challenge: string;
+          user: { id: string };
+        };
+        return { status: response.status, json, session };
+      };
+
+      const passkey = new SoftAuthenticator();
+      const setupOptions = await call('/api/access/setup/options', { token });
+      secrets.push(setupOptions.json.challenge);
+      const setup = await call('/api/access/setup/verify', {
+        token,
+        response: passkey.register(setupOptions.json),
+      });
+      expect(setup.status).toBe(200);
+
+      const signInOptions = await call('/api/access/sign-in/options', {});
+      secrets.push(signInOptions.json.challenge);
+      const signIn = await call('/api/access/sign-in/verify', {
+        response: passkey.authenticate(signInOptions.json),
+      });
+      expect(signIn.status).toBe(200);
+      const page = await fetch(`${service.url}/`, {
+        headers: { cookie: `__Host-moq_session=${signIn.session}` },
+        redirect: 'manual',
+      });
+      expect(page.status).toBe(200);
+      expect(secrets.filter(Boolean)).toHaveLength(5);
+    } finally {
+      await database.pool.end();
+      await service.stop();
+    }
+
+    const log = service.output();
+    // The log was on: it shows the requests, by method and path.
+    expect(log).toContain('/api/access/setup/verify');
+    expect(log).toContain('/api/access/sign-in/verify');
+    for (const secret of secrets) expect(log).not.toContain(secret);
+  });
+});
+
 // The environment of a spawned service: no value inherited from the developer's .env.
 function serviceEnv(databaseUrl: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, DATABASE_URL: databaseUrl, PORT: '0' };
@@ -179,6 +258,43 @@ function runUntilListening(env: NodeJS.ProcessEnv, timeoutMs = 30_000): Promise<
     });
     child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
     child.on('exit', () => finish(false));
+  });
+}
+
+interface RunningService {
+  url: string;
+  output(): string;
+  stop(): Promise<void>;
+}
+
+// Starts `node src/main.ts` and keeps it running until stop(); output() is its stdout and stderr.
+function startService(env: NodeJS.ProcessEnv, timeoutMs = 30_000): Promise<RunningService> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [mainFile], { env });
+    let output = '';
+    const exited = new Promise<void>((done) => child.once('exit', () => done()));
+    const timer = setTimeout(() => {
+      child.kill('SIGTERM');
+      reject(new Error(`the service did not start\n${output}`));
+    }, timeoutMs);
+    const onData = (chunk: Buffer) => {
+      output += chunk.toString();
+      const url = /Server listening at (http:\/\/127\.0\.0\.1:\d+)/.exec(output)?.[1];
+      if (!url) return;
+      clearTimeout(timer);
+      child.stdout.off('data', onData);
+      child.stdout.on('data', (more: Buffer) => (output += more.toString()));
+      resolve({
+        url,
+        output: () => output,
+        async stop() {
+          if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+          await exited;
+        },
+      });
+    };
+    child.stdout.on('data', onData);
+    child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
   });
 }
 

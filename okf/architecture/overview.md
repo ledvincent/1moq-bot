@@ -44,7 +44,7 @@ One module per capability, so a ticket stays inside one folder. Folder names and
 | `inbox` | outreach-sending | Mailbox reader: replies, auto-replies, bounces, matched to leads |
 | `compliance` | outreach-compliance | Footer, unsubscribe tokens and page, [do-not-contact list](/domain/do-not-contact-list.md), retention sweep, erase and export |
 | `tracking` | outreach-tracking | [Lead status](/domain/lead-status.md), history, results |
-| `access` | user-access | Sign-in, sessions, web app manifest and icon |
+| `access` | user-access | Passkey sign-in, sessions, setup link and reset (the web app manifest and icon wait for a follow-up ticket) |
 | `platform` | (none) | Config and secrets, database and migrations, job queue, AI client, safe HTTP client, settings, audit log |
 
 ## Data flow
@@ -80,7 +80,7 @@ Each one is a data processor to list for GDPR ([personal data handling](/decisio
 | Anthropic API, Claude Haiku 5.5 | Profile, classify, write | Decided ([D7](/decisions/MOQ-1-claude-for-ai.md)); confirmed in row 8 | [Anthropic Claude](/integrations/anthropic-claude.md) |
 | Company mailbox | Send, sent copy, read replies and bounces | Decided ([D5](/decisions/MOQ-1-company-mailbox-sending.md)); protocol in row 16 | [Company mailbox](/integrations/company-mailbox.md) |
 | Email lookup service, free tier (for example Hunter) | More addresses, address check | Optional (open question 5, row 9) | - |
-| Sign-in | The owner's access | Google sign-in or a passkey, both free (row 3) | - |
+| Sign-in | The owner's access | A passkey, checked by the tool itself ([decision](/decisions/MOQ-4-passkey-sign-in.md)) | Google sign-in |
 
 ## Deployment
 
