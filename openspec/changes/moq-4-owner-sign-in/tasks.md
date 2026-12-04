@@ -42,12 +42,12 @@ Big change: start only after the proposal PR is merged. It builds on MOQ-3's pro
 ## 5. UI pages
 
 - [x] 5.1 `web/src/api.ts`: a fetch wrapper that sends the browser to `/sign-in` on 401. `web/src/App.tsx` picks the page by path (design D10). Done when `pnpm typecheck` and `pnpm build` pass
-- [ ] 5.2 The sign-in page (`web/src/sign-in.tsx`) and the setup page (`web/src/setup.tsx`): the token read from the fragment and removed from the address bar, a button before the ceremony, and the refused-link message (design D5, D10). Then a sign-out button in the shell. Done when the flow works by hand in Chrome on `pnpm dev`, with the link from `pnpm access:setup-link`
-- [ ] 5.3 `vite.config.ts`: the dev proxy for `/api` sets `Origin` to `http://localhost:3000` (design D10). Done when a sign-out from `pnpm dev:web` on port 5173 works
+- 5.2 (by hand, see the list at the end) The sign-in page (`web/src/sign-in.tsx`) and the setup page (`web/src/setup.tsx`): the token read from the fragment and removed from the address bar, a button before the ceremony, and the refused-link message (design D5, D10). Then a sign-out button in the shell. Done when the flow works by hand in Chrome on `pnpm dev`, with the link from `pnpm access:setup-link`
+- 5.3 (by hand, see the list at the end) `vite.config.ts`: the dev proxy for `/api` sets `Origin` to `http://localhost:3000` (design D10). Done when a sign-out from `pnpm dev:web` on port 5173 works
 
 ## 6. Integration checks
 
-- [ ] 6.1 Run the whole flow on the local production stack (`moq_compose up -d`, then the setup link from `moq_compose exec app node src/access/cli.ts setup-link`), then sign in, sign out, reset and sign in again, at `https://localhost` in Chrome or Edge on the Windows PC. Done when every step behaves as in the specs, noted in the PR
+- 6.1 (by hand, see the list at the end) Run the whole flow on the local production stack (`moq_compose up -d`, then the setup link from `moq_compose exec app node src/access/cli.ts setup-link`), then sign in, sign out, reset and sign in again, at `https://localhost` in Chrome or Edge on the Windows PC. Done when every step behaves as in the specs, noted in the PR
 - [x] 6.2 A container test in `tests/container/stack.container.test.ts` runs `node src/access/cli.ts setup-link` in the app container through `moq_compose exec` (design D11). Done when it prints a link starting with `https://localhost/setup#` and `pnpm test:container` passes
 - [x] 6.3 A log test in `src/main.int.test.ts` runs a setup and a sign-in with the soft authenticator. Done when it checks that the service's log has no session cookie, no setup secret and no challenge (design D8), and `pnpm test` passes
 - [x] 6.4 `.claude/CLAUDE.md` Commands: add the setup link and reset commands (local and in the stack). Done when the commands as written run on the local stack
@@ -80,3 +80,9 @@ Every scenario is proved by an automated test. The `*.int.test.ts` files run wit
 - [x] 7.17 Test `Owner signs out` in `src/access/session.int.test.ts` and `web/src/access.test.tsx`
 - [x] 7.18 Test `Cross-site request refused` in `src/access/origin-check.int.test.ts`
 - [x] 7.19 Test `Session cookie protected` in `src/access/session.int.test.ts`
+
+## By hand
+Not run: the owner chose to skip these browser checks on 2026-12-04. The behaviour is proven by the tests above, which use a software passkey; nothing here was checked in a real browser with a real passkey.
+- 5.2: the sign-in and setup pages in Chrome on `pnpm dev`, with the link from `pnpm access:setup-link`.
+- 5.3: a sign-out from `pnpm dev:web` on port 5173.
+- 6.1: the whole flow at `https://localhost` on the local production stack, noted in the PR.
